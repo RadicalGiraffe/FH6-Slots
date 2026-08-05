@@ -1,0 +1,141 @@
+DISCLAIMER AND LEGAL NOTICE
+Forza Horizon 6 – Car Randomiser (Unofficial Fan Tool)
+=======================================================
+
+Last updated: August 2026
+
+
+1. UNOFFICIAL STATUS / NO AFFILIATION
+------------------------------------
+This software (the “Tool”) is an independent, unofficial, fan-made utility.
+
+It is NOT created, developed, sponsored, endorsed, authorized, licensed, or 
+approved by:
+
+  • Playground Games
+  • Xbox Game Studios
+  • Microsoft Corporation
+  • any of their parent companies, subsidiaries, affiliates, partners, or 
+    licensors
+
+Any reference to “Forza”, “Forza Horizon”, “Forza Horizon 6”, “Xbox”, or 
+related names is made solely for the purpose of identifying the video game 
+to which this Tool relates (nominative fair use). Such references do not 
+imply any official connection, sponsorship, or endorsement.
+
+
+2. TRADEMARK NOTICE
+-------------------
+“Forza”, “Forza Horizon”, “Forza Horizon 6”, “Xbox”, the Xbox logo, and all 
+related names, logos, and marks are trademarks or registered trademarks of 
+Microsoft Corporation or its affiliates in the United States and/or other 
+countries.
+
+All other vehicle manufacturer names, model names, and logos that may appear 
+in the Tool are the property of their respective owners (e.g., Ferrari, 
+Porsche, Lamborghini, Toyota, Honda, etc.). Their inclusion is for 
+identification and informational purposes only and does not imply any 
+affiliation with or endorsement by those manufacturers.
+
+
+3. NATURE OF THE TOOL
+---------------------
+This Tool is a standalone browser-based randomiser. It:
+
+  • Does NOT modify, inject into, or interact with the Forza Horizon 6 
+    game client or any game files in any way.
+  • Is NOT a mod, cheat, trainer, exploit, or hacking tool.
+  • Does NOT read, extract, or distribute any proprietary game data, 
+    assets, code, or online services data.
+  • Operates entirely offline using a static, manually compiled list of 
+    publicly known vehicle information.
+
+The Tool is intended solely as an entertainment and convenience utility 
+to help players randomly select a vehicle they already own or can purchase 
+within the legitimate game.
+
+
+4. INTELLECTUAL PROPERTY – CAR DATA
+-----------------------------------
+Vehicle names, model years, manufacturer names, and basic descriptive 
+attributes (class, drivetrain, etc.) are factual information. Under 
+United States law and the laws of many other jurisdictions, facts 
+themselves are not protected by copyright.
+
+The specific selection, arrangement, and presentation of the vehicle list 
+within this Tool, as well as the original software code, visual design, 
+and animations, are original to the author of the Tool.
+
+
+5. NO WARRANTY
+--------------
+THE TOOL IS PROVIDED “AS IS” AND “AS AVAILABLE”, WITHOUT WARRANTY OF ANY 
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND 
+NON-INFRINGEMENT.
+
+The author does not warrant that:
+  • the vehicle list is complete, accurate, or up-to-date;
+  • the Tool will function uninterrupted or error-free;
+  • any particular result will be obtained from use of the Tool.
+
+
+6. LIMITATION OF LIABILITY
+--------------------------
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE 
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER 
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING 
+FROM, OUT OF, OR IN CONNECTION WITH THE TOOL OR THE USE OR OTHER DEALINGS 
+IN THE TOOL.
+
+This includes, without limitation, any indirect, incidental, special, 
+consequential, or punitive damages, or any loss of profits or data, 
+even if advised of the possibility of such damages.
+
+
+7. USER RESPONSIBILITY
+----------------------
+By downloading, opening, or using this Tool, you acknowledge and agree that:
+
+  • You are using it at your own risk.
+  • You will not use the Tool in any way that violates the Terms of Use, 
+    Code of Conduct, or any other policies of Microsoft, Xbox, or 
+    Playground Games.
+  • You will not misrepresent the Tool as an official product or service.
+  • You are solely responsible for ensuring that your use of the Tool 
+    complies with the laws of your jurisdiction.
+
+
+8. DISTRIBUTION AND MODIFICATION
+--------------------------------
+You may freely share, copy, and distribute this Tool for personal, 
+non-commercial purposes, provided that:
+
+  • This disclaimer remains intact and is distributed with the Tool;
+  • You do not remove or obscure the “unofficial / not affiliated” notices;
+  • You do not use official Forza, Xbox, or Microsoft logos or assets in 
+    a manner that suggests endorsement.
+
+Commercial use, sale, or integration of this Tool into another product 
+requires prior written permission from the author.
+
+
+9. SEVERABILITY
+---------------
+If any provision of this disclaimer is held to be unenforceable or invalid, 
+that provision will be modified to the minimum extent necessary to make it 
+enforceable, and the remaining provisions will continue in full force and 
+effect.
+
+
+10. CONTACT / TAKEDOWN
+----------------------
+If you are a rights holder and believe that any content in this Tool 
+infringes your rights, please contact the author with sufficient detail 
+so that the matter can be reviewed and, if appropriate, addressed promptly.
+
+
+END OF DISCLAIMER
+
+This Tool is a fan-created utility made for entertainment purposes only.
+Play nice, drive safe, and respect the original creators of Forza Horizon 6.
