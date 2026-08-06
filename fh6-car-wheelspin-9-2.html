@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Forza Horizon 6 – Car Randomiser (Slot Style)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0a0f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23f0c14b' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23f0c14b'/%3E%3Cpath d='M32 10 L34 26 L32 32 L30 26 Z' fill='%23f0c14b'/%3E%3Cpath d='M32 54 L34 38 L32 32 L30 38 Z' fill='%23f0c14b'/%3E%3Cpath d='M10 32 L26 34 L32 32 L26 30 Z' fill='%23f0c14b'/%3E%3Cpath d='M54 32 L38 34 L32 32 L38 30 Z' fill='%23f0c14b'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --panel: #12121a;
+      --gold: #f0c14b;
+      --gold-dim: #b8942e;
+      --text: #e8e8f0;
+      --muted: #8a8a9a;
+      --common: #8cc63f;
+      --rare: #24a6f2;
+      --epic: #9327ce;
+      --legendary: #ff8306;
+      --slot-bg: #0d0d14;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at top, #1a1a2e 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 28px;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 14px;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: clamp(1.25rem, 4vw, 1.7rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(240, 193, 75, 0.35);
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+      max-width: 460px;
+      position: relative;
+    }
+
+    /* Mode selector buttons */
+    .mode-selector {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    .mode-btn {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+      background: #1a1a24;
+      color: var(--muted);
+      border: 2px solid #2a2a3a;
+      user-select: none;
+    }
+    .mode-btn:hover {
+      border-color: var(--gold-dim);
+      color: var(--text);
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--gold) 0%, #d4a017 100%);
+      color: #1a1200;
+      border-color: var(--gold);
+      box-shadow: 0 2px 12px rgba(240, 193, 75, 0.35);
+    }
+
+    /* ===== SLOT MACHINE ===== */
+    .slot-machine {
+      width: 100%;
+      max-width: 400px;
+      background: var(--slot-bg);
+      border: 3px solid var(--gold-dim);
+      border-radius: 14px;
+      box-shadow:
+        0 0 0 1px #1e1e2a,
+        0 0 30px rgba(240, 193, 75, 0.18),
+        inset 0 0 40px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      grid-template-columns: 18px 1fr 18px;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .slot-machine > .slot-header { grid-column: 1 / -1; }
+    .slot-machine > .slot-footer { grid-column: 1 / -1; }
+    .slot-machine > .slot-window { grid-column: 2; grid-row: 2; }
+
+    .lights-col {
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: 6px 0;
+      background: #0a0a10;
+      z-index: 6;
+    }
+    .lights-left { grid-column: 1; border-right: 1px solid #1e1e28; }
+    .lights-right { grid-column: 3; border-left: 1px solid #1e1e28; }
+
+    .bulb {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2a2a20;
+      box-shadow: inset 0 0 2px rgba(0,0,0,0.6);
+      opacity: 0.3;
+      transition: background 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    @keyframes rollLights {
+      0%, 100% { opacity: 0.25; background: #2a2a20; box-shadow: none; }
+      12% { opacity: 1; background: #f0c14b; box-shadow: 0 0 6px 2px rgba(240,193,75,0.7); }
+      28% { opacity: 0.7; background: #d4a017; box-shadow: 0 0 4px 1px rgba(240,193,75,0.4); }
+      45% { opacity: 0.3; background: #2a2a20; box-shadow: none; }
+    }
+
+    .slot-machine.spinning .bulb {
+      animation: rollLights 1.1s ease-in-out infinite;
+    }
+    .slot-machine.spinning .lights-left .bulb:nth-child(1)  { animation-delay: 0.00s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(2)  { animation-delay: 0.10s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(3)  { animation-delay: 0.20s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(4)  { animation-delay: 0.30s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(5)  { animation-delay: 0.40s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(6)  { animation-delay: 0.50s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(7)  { animation-delay: 0.60s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(8)  { animation-delay: 0.70s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(9)  { animation-delay: 0.80s; }
+    .slot-machine.spinning .lights-left .bulb:nth-child(10) { animation-delay: 0.90s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(1)  { animation-delay: 0.90s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(2)  { animation-delay: 0.80s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(3)  { animation-delay: 0.70s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(4)  { animation-delay: 0.60s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(5)  { animation-delay: 0.50s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(6)  { animation-delay: 0.40s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(7)  { animation-delay: 0.30s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(8)  { animation-delay: 0.20s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(9)  { animation-delay: 0.10s; }
+    .slot-machine.spinning .lights-right .bulb:nth-child(10) { animation-delay: 0.00s; }
+
+    @keyframes flashCommon {
+      0%, 100% { opacity: 0.3; background: #2a2a20; box-shadow: none; }
+      40% { opacity: 1; background: #8cc63f; box-shadow: 0 0 8px 2px rgba(140,198,63,0.8); }
+    }
+    @keyframes flashRare {
+      0%, 100% { opacity: 0.3; background: #2a2a20; box-shadow: none; }
+      40% { opacity: 1; background: #24a6f2; box-shadow: 0 0 8px 2px rgba(36,166,242,0.8); }
+    }
+    @keyframes flashEpic {
+      0%, 100% { opacity: 0.3; background: #2a2a20; box-shadow: none; }
+      40% { opacity: 1; background: #9327ce; box-shadow: 0 0 8px 2px rgba(147,39,206,0.8); }
+    }
+    @keyframes flashLegendary {
+      0%, 100% { opacity: 0.3; background: #2a2a20; box-shadow: none; }
+      30% { opacity: 1; background: #ff8306; box-shadow: 0 0 10px 3px rgba(255,131,6,0.9); }
+      60% { opacity: 1; background: #ffdb37; box-shadow: 0 0 12px 3px rgba(255,219,55,0.9); }
+    }
+    .slot-machine.result-Common .bulb    { animation: flashCommon 0.7s ease-in-out infinite; }
+    .slot-machine.result-Rare .bulb      { animation: flashRare 0.65s ease-in-out infinite; }
+    .slot-machine.result-Epic .bulb      { animation: flashEpic 0.55s ease-in-out infinite; }
+    .slot-machine.result-Legendary .bulb { animation: flashLegendary 0.45s ease-in-out infinite; }
+
+    /* Class result flashes */
+    @keyframes flashD { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#5dade2;box-shadow:0 0 8px 2px rgba(93,173,226,.85)} }
+    @keyframes flashC { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#f4d03f;box-shadow:0 0 8px 2px rgba(244,208,63,.85)} }
+    @keyframes flashB { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#e67e22;box-shadow:0 0 8px 2px rgba(230,126,34,.85)} }
+    @keyframes flashA { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#e74c3c;box-shadow:0 0 8px 2px rgba(231,76,60,.85)} }
+    @keyframes flashS1 { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#c39bd3;box-shadow:0 0 8px 2px rgba(195,155,211,.85)} }
+    @keyframes flashS2 { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#1a5276;box-shadow:0 0 8px 2px rgba(26,82,118,.9)} }
+    @keyframes flashR { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#7b241c;box-shadow:0 0 8px 2px rgba(123,36,28,.9)} }
+    @keyframes flashX { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#39ff14;box-shadow:0 0 10px 3px rgba(57,255,20,.9)} }
+
+    /* Event flash animations */
+    @keyframes flashEventRed    { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#e74c3c;box-shadow:0 0 8px 2px rgba(231,76,60,.85)} }
+    @keyframes flashEventGreen  { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#355e3b;box-shadow:0 0 8px 2px rgba(53,94,59,.9)} }
+    @keyframes flashEventMagenta{ 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#ff00ff;box-shadow:0 0 8px 2px rgba(255,0,255,.85)} }
+    @keyframes flashEventBlue   { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#87ceeb;box-shadow:0 0 8px 2px rgba(135,206,235,.85)} }
+    @keyframes flashEventOrange { 0%,100%{opacity:.3;background:#2a2a20;box-shadow:none} 40%{opacity:1;background:#ff8c00;box-shadow:0 0 8px 2px rgba(255,140,0,.85)} }
+
+    .slot-machine.result-D .bulb  { animation: flashD 0.6s ease-in-out infinite; }
+    .slot-machine.result-C .bulb  { animation: flashC 0.6s ease-in-out infinite; }
+    .slot-machine.result-B .bulb  { animation: flashB 0.6s ease-in-out infinite; }
+    .slot-machine.result-A .bulb  { animation: flashA 0.55s ease-in-out infinite; }
+    .slot-machine.result-S1 .bulb { animation: flashS1 0.5s ease-in-out infinite; }
+    .slot-machine.result-S2 .bulb { animation: flashS2 0.5s ease-in-out infinite; }
+    .slot-machine.result-R .bulb  { animation: flashR 0.45s ease-in-out infinite; }
+    .slot-machine.result-X .bulb  { animation: flashX 0.4s ease-in-out infinite; }
+
+    .slot-machine.result-speed-zone .bulb,
+    .slot-machine.result-jump-stunt .bulb,
+    .slot-machine.result-drift-zone .bulb { animation: flashEventRed 0.55s ease-in-out infinite; }
+    .slot-machine.result-off-road-race .bulb { animation: flashEventGreen 0.55s ease-in-out infinite; }
+    .slot-machine.result-street-race .bulb  { animation: flashEventMagenta 0.55s ease-in-out infinite; }
+    .slot-machine.result-sprint-race .bulb,
+    .slot-machine.result-circuit-race .bulb { animation: flashEventBlue 0.55s ease-in-out infinite; }
+    .slot-machine.result-dirt-race .bulb    { animation: flashEventOrange 0.55s ease-in-out infinite; }
+
+    .slot-header {
+      background: linear-gradient(180deg, #1a1a24 0%, #12121a 100%);
+      padding: 10px 14px;
+      text-align: center;
+      border-bottom: 1px solid #2a2a3a;
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .slot-window {
+      height: 220px;
+      overflow: hidden;
+      position: relative;
+      background: #08080c;
+    }
+    .slot-window::before,
+    .slot-window::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      height: 55px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .slot-window::before {
+      top: 0;
+      background: linear-gradient(to bottom, #08080c 0%, transparent 100%);
+    }
+    .slot-window::after {
+      bottom: 0;
+      background: linear-gradient(to top, #08080c 0%, transparent 100%);
+    }
+
+    .slot-highlight {
+      position: absolute;
+      top: 50%; left: 0; right: 0;
+      height: 48px;
+      transform: translateY(-50%);
+      border-top: 2px solid var(--gold);
+      border-bottom: 2px solid var(--gold);
+      background: rgba(240, 193, 75, 0.08);
+      z-index: 4;
+      pointer-events: none;
+      box-shadow: 0 0 18px rgba(240, 193, 75, 0.25);
+    }
+
+    .reel {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      will-change: transform;
+    }
+
+    .reel-item {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #d0d0e0;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 12px;
+    }
+    .reel-item.winner {
+      color: var(--gold);
+      font-weight: 700;
+      text-shadow: 0 0 12px rgba(240, 193, 75, 0.5);
+    }
+
+    /* Class-coloured reel items */
+    .reel-item.class-D  { color: #5dade2; }
+    .reel-item.class-C  { color: #f4d03f; }
+    .reel-item.class-B  { color: #e67e22; }
+    .reel-item.class-A  { color: #e74c3c; }
+    .reel-item.class-S1 { color: #c39bd3; }
+    .reel-item.class-S2 { color: #5dade2; filter: brightness(0.75); }
+    .reel-item.class-R  { color: #c0392b; }
+    .reel-item.class-X  { color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,0.5); }
+
+    /* Event-coloured reel items */
+    .reel-item.event-speed-zone,
+    .reel-item.event-jump-stunt,
+    .reel-item.event-drift-zone { color: #e74c3c; }
+    .reel-item.event-off-road-race { color: #4a7c59; }
+    .reel-item.event-street-race  { color: #ff00ff; }
+    .reel-item.event-sprint-race,
+    .reel-item.event-circuit-race { color: #87ceeb; }
+    .reel-item.event-dirt-race    { color: #ff8c00; }
+
+    .slot-footer {
+      background: #12121a;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      border-top: 1px solid #2a2a3a;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      letter-spacing: 0.03em;
+    }
+
+    #spinBtn {
+      background: linear-gradient(135deg, var(--gold) 0%, #d4a017 100%);
+      color: #1a1200;
+      box-shadow: 0 4px 16px rgba(240, 193, 75, 0.4);
+      min-width: 150px;
+    }
+    #spinBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(240, 193, 75, 0.55);
+    }
+    #spinBtn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #resetBtn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid #333;
+    }
+    #resetBtn:hover {
+      border-color: var(--muted);
+      color: var(--text);
+    }
+
+    .result-panel {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid #2a2a3a;
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .result-panel.has-result {
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 22px rgba(240, 193, 75, 0.15);
+    }
+
+    .result-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+    .result-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1.25;
+    }
+    .result-meta {
+      font-size: 0.88rem;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      justify-content: center;
+      margin-top: 5px;
+    }
+    .meta-item span {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .rarity-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .rarity-Common { background: rgba(140, 198, 63, 0.2); color: var(--common); }
+    .rarity-Rare { background: rgba(36, 166, 242, 0.2); color: var(--rare); }
+    .rarity-Epic { background: rgba(147, 39, 206, 0.2); color: var(--epic); }
+    .rarity-Legendary { background: rgba(255, 131, 6, 0.2); color: var(--legendary); }
+
+    .class-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .class-badge.D  { background: rgba(93,173,226,0.2); color: #5dade2; }
+    .class-badge.C  { background: rgba(244,208,63,0.2); color: #f4d03f; }
+    .class-badge.B  { background: rgba(230,126,34,0.2); color: #e67e22; }
+    .class-badge.A  { background: rgba(231,76,60,0.2); color: #e74c3c; }
+    .class-badge.S1 { background: rgba(195,155,211,0.2); color: #c39bd3; }
+    .class-badge.S2 { background: rgba(26,82,118,0.3); color: #5dade2; }
+    .class-badge.R  { background: rgba(123,36,28,0.3); color: #c0392b; }
+    .class-badge.X  { background: rgba(57,255,20,0.15); color: #39ff14; }
+
+    .event-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .event-badge.event-speed-zone,
+    .event-badge.event-jump-stunt,
+    .event-badge.event-drift-zone {
+      background: rgba(231, 76, 60, 0.2);
+      color: #e74c3c;
+    }
+    .event-badge.event-off-road-race {
+      background: rgba(53, 94, 59, 0.3);
+      color: #4a7c59;
+    }
+    .event-badge.event-street-race {
+      background: rgba(255, 0, 255, 0.15);
+      color: #ff00ff;
+    }
+    .event-badge.event-sprint-race,
+    .event-badge.event-circuit-race {
+      background: rgba(135, 206, 235, 0.2);
+      color: #87ceeb;
+    }
+    .event-badge.event-dirt-race {
+      background: rgba(255, 140, 0, 0.2);
+      color: #ff8c00;
+    }
+
+    .info {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      max-width: 380px;
+      line-height: 1.45;
+    }
+    .status {
+      font-size: 0.72rem;
+      color: #666;
+      text-align: center;
+    }
+    footer {
+      margin-top: 24px;
+      font-size: 0.68rem;
+      color: #555;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FORZA HORIZON 6</h1>
+    <p class="subtitle" id="pageSubtitle">Car Randomiser · Slot Machine Style</p>
+  </header>
+
+  <div class="main">
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="cars">Cars</button>
+      <button class="mode-btn" data-mode="classes">Classes</button>
+      <button class="mode-btn" data-mode="events">Events</button>
+    </div>
+
+    <div class="slot-machine">
+      <div class="slot-header" id="slotHeader">Random Car Selector</div>
+
+      <div class="lights-col lights-left">
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div>
+      </div>
+
+      <div class="slot-window">
+        <div class="slot-highlight"></div>
+        <div class="reel" id="reel"></div>
+      </div>
+
+      <div class="lights-col lights-right">
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div>
+      </div>
+
+      <div class="slot-footer" id="slotFooter">Ready</div>
+    </div>
+
+    <div class="controls">
+      <button id="spinBtn">SPIN</button>
+      <button id="resetBtn">Clear Result</button>
+    </div>
+
+    <div class="result-panel" id="resultPanel">
+      <div class="result-label" id="resultLabel">Selected Vehicle</div>
+      <div class="result-name" id="resultName">Press SPIN to choose a random car</div>
+      <div class="result-meta" id="resultMeta"></div>
+    </div>
+
+    <p class="info" id="infoText">
+      Independent utility. Cars are drawn from a rarity-weighted deck.
+      Once the weighted pool is exhausted it reshuffles automatically.
+    </p>
+    <p class="status" id="statusLine"></p>
+  </div>
+
+  <footer>
+    Fan-made tool · Not affiliated with Playground Games or Xbox Game Studios
+  </footer>
+
+  <script>
+    const CARS = [
+      { year: 1968, make: "Abarth", model: "595 Esseesse", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1980, make: "Abarth", model: "Fiat 131", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 2016, make: "Abarth", model: "695 Biposto", class: "B", rarity: "Common", drivetrain: "FWD" },
+      { year: 2017, make: "Abarth", model: "124 Spider", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2001, make: "Acura", model: "Integra Type-R", class: "C", rarity: "Common", drivetrain: "FWD" },
+      { year: 2002, make: "Acura", model: "RSX Type S", class: "C", rarity: "Common", drivetrain: "FWD" },
+      { year: 2022, make: "Acura", model: "NSX Type S", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2023, make: "Acura", model: "Integra A-Spec", class: "C", rarity: "Rare", drivetrain: "FWD" },
+      { year: 1965, make: "Alfa Romeo", model: "Giulia TZ2", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1965, make: "Alfa Romeo", model: "Giulia Sprint GTA", class: "D", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1968, make: "Alfa Romeo", model: "33 Stradale", class: "B", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1990, make: "Alfa Romeo", model: "SE 048SP", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1992, make: "Alfa Romeo", model: "155 Q4", class: "C", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2007, make: "Alfa Romeo", model: "8C Competizione", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2014, make: "Alfa Romeo", model: "4C", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2017, make: "Alfa Romeo", model: "Giulia Quadrifoglio", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2021, make: "Alfa Romeo", model: "Giulia GTAm", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2013, make: "Ariel", model: "Atom 500 V8", class: "S2", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "Ariel", model: "Nomad", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1964, make: "Aston Martin", model: "DB5", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2017, make: "Aston Martin", model: "Vulcan", class: "S2", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2017, make: "Aston Martin", model: "Vulcan AMR Pro", class: "S2", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "Aston Martin", model: "DBS Superleggera", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "Aston Martin", model: "Vantage", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "Aston Martin", model: "Valhalla Concept", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2022, make: "Aston Martin", model: "Valkyrie AMR Pro", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2023, make: "Aston Martin", model: "Valkyrie", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1983, make: "Audi", model: "Sport quattro", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1986, make: "Audi", model: "#2 Sport quattro S1", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2006, make: "Audi", model: "RS 4", class: "B", rarity: "Common", drivetrain: "AWD" },
+      { year: 2013, make: "Audi", model: "RS 7 Sportback", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2015, make: "Audi", model: "RS 6 Avant", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2019, make: "Audi", model: "R8 V10 Performance", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1957, make: "BMW", model: "Isetta 300", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1981, make: "BMW", model: "M1", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1988, make: "BMW", model: "M3", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1991, make: "BMW", model: "M3", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2002, make: "BMW", model: "M3-GTR", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "BMW", model: "M2", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2020, make: "BMW", model: "M2 Competition", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2021, make: "BMW", model: "M4 Competition", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2023, make: "BMW", model: "M2", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2018, make: "Can-Am", model: "Maverick X RS Turbo R", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1953, make: "Chevrolet", model: "Corvette", class: "D", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1967, make: "Chevrolet", model: "Corvette Stingray 427", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1969, make: "Chevrolet", model: "Camaro SS", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 2015, make: "Chevrolet", model: "Camaro Z/28", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2017, make: "Chevrolet", model: "Camaro ZL1", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "Chevrolet", model: "Corvette ZR1", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2020, make: "Chevrolet", model: "Corvette Stingray", class: "S1", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2023, make: "Chevrolet", model: "Corvette Z06", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2024, make: "Chevrolet", model: "Corvette E-Ray", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1968, make: "Dodge", model: "Dart HEMI Super Stock", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1969, make: "Dodge", model: "Charger R/T", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1970, make: "Dodge", model: "Challenger R/T", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1999, make: "Dodge", model: "Viper GTS ACR", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "Dodge", model: "Viper ACR", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2018, make: "Dodge", model: "Challenger SRT Demon", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2022, make: "Dodge", model: "Challenger SRT Super Stock", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1967, make: "Ferrari", model: "275 GTB/4 Spider", class: "C", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1984, make: "Ferrari", model: "288 GTO", class: "A", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1992, make: "Ferrari", model: "512 TR", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1994, make: "Ferrari", model: "F355 Berlinetta", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2002, make: "Ferrari", model: "Enzo Ferrari", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2013, make: "Ferrari", model: "LaFerrari", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2014, make: "Ferrari", model: "FXX K", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2017, make: "Ferrari", model: "J50", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2018, make: "Ferrari", model: "FXX-K Evo", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2018, make: "Ferrari", model: "Monza SP2", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "Ferrari", model: "488 Pista", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "Ferrari", model: "F8 Tributo", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2020, make: "Ferrari", model: "SF90 Stradale", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2020, make: "Ferrari", model: "Roma", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2025, make: "Ferrari", model: "F80", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 1932, make: "Ford", model: "Deluxe Five-Window Coupe", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1967, make: "Ford", model: "Mustang Fastback", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 2005, make: "Ford", model: "GT", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2017, make: "Ford", model: "GT", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2018, make: "Ford", model: "Mustang GT", class: "A", rarity: "Common", drivetrain: "RWD" },
+      { year: 2020, make: "Ford", model: "Mustang Shelby GT500", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2020, make: "Ford", model: "Super Duty F-450", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2022, make: "Ford", model: "F-150 Raptor R", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1984, make: "Honda", model: "City E II", class: "D", rarity: "Common", drivetrain: "FWD" },
+      { year: 1991, make: "Honda", model: "Beat", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1992, make: "Honda", model: "NSX-R", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1994, make: "Honda", model: "Acty", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1994, make: "Honda", model: "Prelude Si", class: "C", rarity: "Common", drivetrain: "FWD" },
+      { year: 1997, make: "Honda", model: "Civic Type R", class: "C", rarity: "Common", drivetrain: "FWD" },
+      { year: 2001, make: "Honda", model: "Integra Type R", class: "C", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2003, make: "Honda", model: "S2000", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2008, make: "Honda", model: "Civic Type R (FD2)", class: "B", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2016, make: "Honda", model: "NSX", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2017, make: "Honda", model: "Civic Type R", class: "A", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2022, make: "Honda", model: "e", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 2023, make: "Honda", model: "Civic Type R", class: "A", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2021, make: "Hyundai", model: "i20 N", class: "B", rarity: "Common", drivetrain: "FWD" },
+      { year: 2023, make: "Hyundai", model: "Ioniq 5 N", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1956, make: "Jaguar", model: "D-Type", class: "B", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1961, make: "Jaguar", model: "E-Type", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1991, make: "Jaguar", model: "XJR-15", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "Koenigsegg", model: "Jesko", class: "S2", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2020, make: "Koenigsegg", model: "Jesko Absolut", class: "S2", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2024, make: "Koenigsegg", model: "Gemera", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 1967, make: "Lamborghini", model: "Miura P400", class: "B", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1999, make: "Lamborghini", model: "Diablo GTR", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2011, make: "Lamborghini", model: "Sesto Elemento", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2012, make: "Lamborghini", model: "Aventador LP700-4", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2016, make: "Lamborghini", model: "Centenario", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2019, make: "Lamborghini", model: "Urus", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2020, make: "Lamborghini", model: "Huracán STO", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2020, make: "Lamborghini", model: "Essenza SCV12", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2022, make: "Lamborghini", model: "Huracán Sterrato", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2022, make: "Lamborghini", model: "Huracán Tecnica", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2022, make: "Lamborghini", model: "Huracán EVO Spyder", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2024, make: "Lamborghini", model: "Temerario", class: "S1", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2024, make: "Lamborghini", model: "Revuelto", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2010, make: "Lexus", model: "LFA", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2018, make: "Lotus", model: "Evija", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1973, make: "Mazda", model: "RX-3", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1985, make: "Mazda", model: "RX-7 GSL-SE", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1991, make: "Mazda", model: "787B", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1997, make: "Mazda", model: "RX-7 Spirit R", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2002, make: "Mazda", model: "RX-7 Spirit R Type A", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2008, make: "Mazda", model: "Furai", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2016, make: "Mazda", model: "MX-5", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 1993, make: "McLaren", model: "F1", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2013, make: "McLaren", model: "P1", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2015, make: "McLaren", model: "570S", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2018, make: "McLaren", model: "Senna", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "McLaren", model: "Speedtail", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2020, make: "McLaren", model: "765LT", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2014, make: "Mercedes-Benz", model: "Unimog U5023", class: "D", rarity: "Common", drivetrain: "AWD" },
+      { year: 2017, make: "Mercedes-AMG", model: "GT R", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2020, make: "Mercedes-AMG", model: "GT Black Series", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2021, make: "Mercedes-AMG", model: "ONE", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 1999, make: "Mitsubishi", model: "Lancer Evolution VI", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2004, make: "Mitsubishi", model: "Lancer Evolution VIII", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2006, make: "Mitsubishi", model: "Lancer Evolution IX MR", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2008, make: "Mitsubishi", model: "Lancer Evolution X", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1969, make: "Nissan", model: "Fairlady Z 432", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1989, make: "Nissan", model: "Silvia K's", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1994, make: "Nissan", model: "Skyline GT-R V-Spec", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1999, make: "Nissan", model: "Skyline GT-R V-Spec", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2000, make: "Nissan", model: "Silvia Spec-R", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 2002, make: "Nissan", model: "Skyline GT-R V-Spec II", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2017, make: "Nissan", model: "GT-R", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2020, make: "Nissan", model: "GT-R Nismo", class: "S1", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2023, make: "Nissan", model: "Z", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2024, make: "Nissan", model: "GT-R Nismo", class: "S1", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2009, make: "Pagani", model: "Zonda Cinque", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2010, make: "Pagani", model: "Zonda R", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2016, make: "Pagani", model: "Huayra BC", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2022, make: "Pagani", model: "Huayra R", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2024, make: "Pagani", model: "Utopia", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1970, make: "Porsche", model: "917 LH", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1973, make: "Porsche", model: "911 Carrera RS", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1982, make: "Porsche", model: "911 Turbo", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1995, make: "Porsche", model: "911 GT2", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2004, make: "Porsche", model: "Carrera GT", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2011, make: "Porsche", model: "911 GT3 RS 4.0", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "Porsche", model: "911 GT3 RS", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2018, make: "Porsche", model: "911 GT2 RS", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "Porsche", model: "911 GT3 RS", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2022, make: "Porsche", model: "911 GT3 RS", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2023, make: "Porsche", model: "911 GT3 RS", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2020, make: "Rimac", model: "Nevera", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 1998, make: "Subaru", model: "Impreza 22B STi", class: "B", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2002, make: "Subaru", model: "Impreza WRX STi", class: "B", rarity: "Common", drivetrain: "AWD" },
+      { year: 2004, make: "Subaru", model: "Impreza WRX STi", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2015, make: "Subaru", model: "WRX STI", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2022, make: "Subaru", model: "BRZ", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 1967, make: "Toyota", model: "2000GT", class: "C", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1985, make: "Toyota", model: "Sprinter Trueno GT Apex", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1992, make: "Toyota", model: "Supra 2.0 GT Twin Turbo", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1994, make: "Toyota", model: "Supra RZ", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 1998, make: "Toyota", model: "Supra RZ", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2019, make: "Toyota", model: "Tacoma TRD Pro", class: "C", rarity: "Common", drivetrain: "AWD" },
+      { year: 2020, make: "Toyota", model: "GR Supra", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2021, make: "Toyota", model: "GR Yaris", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2023, make: "Toyota", model: "GR Corolla", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2025, make: "Toyota", model: "GR GT Prototype", class: "S1", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2025, make: "Toyota", model: "Land Cruiser", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2554, make: "AMG Transport Dynamics", model: "M12S Warthog CST", class: "A", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2019, make: "Apollo", model: "Intensa Emozione", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2016, make: "Zenvo", model: "TSR-S", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2020, make: "Gordon Murray", model: "T.50", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2021, make: "Hennessey", model: "Venom F5", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1984, make: "De Tomaso", model: "Pantera GT5", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1982, make: "Lancia", model: "037 Stradale", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2004, make: "Maserati", model: "MC12", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2010, make: "Noble", model: "M600", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1962, make: "Peel", model: "P50", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1972, make: "Reliant", model: "Supervan III", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 2015, make: "Abarth", model: "595 Competizione", class: "B", rarity: "Rare", drivetrain: "FWD" },
+      { year: 1972, make: "Fiat", model: "X1/9", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1994, make: "Acura", model: "Integra GS-R", class: "C", rarity: "Common", drivetrain: "FWD" },
+      { year: 2007, make: "Acura", model: "TL Type-S", class: "B", rarity: "Common", drivetrain: "FWD" },
+      { year: 2017, make: "Acura", model: "NSX", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1991, make: "Honda", model: "CR-X SiR", class: "D", rarity: "Common", drivetrain: "FWD" },
+      { year: 1999, make: "Honda", model: "S2000", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2004, make: "Honda", model: "S2000 CR", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2015, make: "Honda", model: "Civic Type R", class: "A", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2020, make: "Honda", model: "Civic Type R", class: "A", rarity: "Rare", drivetrain: "FWD" },
+      { year: 1998, make: "Honda", model: "Integra Type R", class: "C", rarity: "Rare", drivetrain: "FWD" },
+      { year: 1965, make: "Alfa Romeo", model: "Giulia Sprint GTA Stradale", class: "D", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2016, make: "Alfa Romeo", model: "4C Spider", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2020, make: "Alfa Romeo", model: "Giulia Quadrifoglio", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "Aston Martin", model: "Vulcan", class: "S2", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2018, make: "Aston Martin", model: "Vantage AMR", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2021, make: "Aston Martin", model: "DBX", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2003, make: "Aston Martin", model: "DB7 GT", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2010, make: "Audi", model: "TT RS", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2018, make: "Audi", model: "RS 3", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2020, make: "Audi", model: "RS 6 Avant", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2021, make: "Audi", model: "RS e-tron GT", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2016, make: "Audi", model: "R8 V10 plus", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1979, make: "BMW", model: "M1 Procar", class: "A", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1995, make: "BMW", model: "M3", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2005, make: "BMW", model: "M3", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2011, make: "BMW", model: "1 Series M Coupe", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2014, make: "BMW", model: "M4", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2018, make: "BMW", model: "M5", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2022, make: "BMW", model: "M3 Competition", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2023, make: "BMW", model: "M4 CSL", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1967, make: "Chevrolet", model: "Camaro Z28", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1970, make: "Chevrolet", model: "Chevelle SS-454", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2016, make: "Chevrolet", model: "Camaro SS", class: "A", rarity: "Common", drivetrain: "RWD" },
+      { year: 1969, make: "Dodge", model: "Charger Daytona", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1970, make: "Dodge", model: "Super Bee", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 2015, make: "Dodge", model: "Challenger SRT Hellcat", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2021, make: "Dodge", model: "Durango SRT Hellcat", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1962, make: "Ferrari", model: "250 GTO", class: "B", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1987, make: "Ferrari", model: "F40", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1995, make: "Ferrari", model: "F50", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2007, make: "Ferrari", model: "599 GTB Fiorano", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2010, make: "Ferrari", model: "599XX", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2012, make: "Ferrari", model: "F12berlinetta", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2015, make: "Ferrari", model: "488 GTB", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2017, make: "Ferrari", model: "812 Superfast", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "Ferrari", model: "SF90 Stradale", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2021, make: "Ferrari", model: "Roma", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2023, make: "Ferrari", model: "296 GTB", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1965, make: "Ford", model: "Mustang GT 350", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1969, make: "Ford", model: "Mustang Boss 302", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2000, make: "Ford", model: "SVT Cobra R", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2013, make: "Ford", model: "Shelby GT500", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "Ford", model: "Focus RS", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2021, make: "Ford", model: "Bronco", class: "B", rarity: "Common", drivetrain: "AWD" },
+      { year: 2022, make: "Ford", model: "F-150 Raptor", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1985, make: "Honda", model: "Civic Si", class: "D", rarity: "Common", drivetrain: "FWD" },
+      { year: 1990, make: "Honda", model: "Civic Si", class: "D", rarity: "Common", drivetrain: "FWD" },
+      { year: 1999, make: "Honda", model: "Civic Type R", class: "C", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2001, make: "Honda", model: "S2000", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2007, make: "Honda", model: "S2000 CR", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1974, make: "Lamborghini", model: "Countach LP400", class: "A", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1990, make: "Lamborghini", model: "Diablo", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2001, make: "Lamborghini", model: "Diablo VT 6.0", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2008, make: "Lamborghini", model: "Reventón", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2011, make: "Lamborghini", model: "Aventador LP700-4", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2013, make: "Lamborghini", model: "Veneno", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2015, make: "Lamborghini", model: "Huracán LP 610-4", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2018, make: "Lamborghini", model: "Aventador SVJ", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2019, make: "Lamborghini", model: "Huracán Performante", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2020, make: "Lamborghini", model: "Sián FKP 37", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2021, make: "Lamborghini", model: "Countach LPI 800-4", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2023, make: "Lamborghini", model: "Revuelto", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 1990, make: "Mazda", model: "MX-5 Miata", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1994, make: "Mazda", model: "RX-7", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1999, make: "Mazda", model: "MX-5 Miata", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 2002, make: "Mazda", model: "RX-7 Spirit R", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "Mazda", model: "MX-5 RF", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 1997, make: "McLaren", model: "F1 GT", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2011, make: "McLaren", model: "MP4-12C", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2014, make: "McLaren", model: "P1 GTR", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2015, make: "McLaren", model: "650S", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2016, make: "McLaren", model: "570S", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2018, make: "McLaren", model: "720S", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "McLaren", model: "600LT", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2021, make: "McLaren", model: "Elva", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2023, make: "McLaren", model: "Artura", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1990, make: "Mercedes-Benz", model: "190E 2.5-16 Evolution II", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2012, make: "Mercedes-Benz", model: "C 63 AMG", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2015, make: "Mercedes-AMG", model: "GT S", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2019, make: "Mercedes-AMG", model: "GT 63 S", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2020, make: "Mercedes-AMG", model: "A 45 S", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2022, make: "Mercedes-AMG", model: "SL 63", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1992, make: "Mitsubishi", model: "Galant VR-4", class: "C", rarity: "Common", drivetrain: "AWD" },
+      { year: 1996, make: "Mitsubishi", model: "Lancer Evolution IV", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1998, make: "Mitsubishi", model: "Lancer Evolution V", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2001, make: "Mitsubishi", model: "Lancer Evolution VII", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2005, make: "Mitsubishi", model: "Lancer Evolution IX", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2007, make: "Mitsubishi", model: "Lancer Evolution IX MR", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2015, make: "Mitsubishi", model: "Lancer Evolution Final Edition", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1969, make: "Nissan", model: "Fairlady Z 432R", class: "C", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1971, make: "Nissan", model: "Skyline 2000GT-R", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1987, make: "Nissan", model: "Skyline GTS-R (R31)", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1993, make: "Nissan", model: "Skyline GT-R V-Spec", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1994, make: "Nissan", model: "300ZX Twin Turbo", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1998, make: "Nissan", model: "Skyline GT-R V-Spec", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2002, make: "Nissan", model: "Skyline GT-R M-Spec Nur", class: "A", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2009, make: "Nissan", model: "GT-R", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2012, make: "Nissan", model: "GT-R Black Edition", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1973, make: "Porsche", model: "911 Carrera RS 2.7", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1987, make: "Porsche", model: "959", class: "S1", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 1993, make: "Porsche", model: "911 Turbo S", class: "A", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1998, make: "Porsche", model: "911 GT1 Strassenversion", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2003, make: "Porsche", model: "Carrera GT", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2007, make: "Porsche", model: "911 GT3 RS", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2010, make: "Porsche", model: "911 GT3 RS 4.0", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2012, make: "Porsche", model: "911 GT3 RS 4.0", class: "S1", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2015, make: "Porsche", model: "918 Spyder", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2019, make: "Porsche", model: "911 Speedster", class: "S1", rarity: "Epic", drivetrain: "RWD" },
+      { year: 2020, make: "Porsche", model: "911 Turbo S", class: "S1", rarity: "Epic", drivetrain: "AWD" },
+      { year: 1990, make: "Subaru", model: "Legacy RS", class: "C", rarity: "Common", drivetrain: "AWD" },
+      { year: 1996, make: "Subaru", model: "Impreza 22B STi", class: "B", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2001, make: "Subaru", model: "Impreza WRX STi", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2006, make: "Subaru", model: "Impreza WRX STi", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2008, make: "Subaru", model: "Impreza WRX STi", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2011, make: "Subaru", model: "WRX STI", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2019, make: "Subaru", model: "WRX STI", class: "A", rarity: "Rare", drivetrain: "AWD" },
+      { year: 1984, make: "Toyota", model: "AE86 Trueno", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1987, make: "Toyota", model: "Supra 3.0GT Turbo A", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1993, make: "Toyota", model: "MR2 GT-S", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1997, make: "Toyota", model: "Chaser Tourer V", class: "B", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2000, make: "Toyota", model: "MR2 Spyder", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 2012, make: "Toyota", model: "GT86", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 2019, make: "Toyota", model: "GR Supra", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2016, make: "Koenigsegg", model: "Regera", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2021, make: "Koenigsegg", model: "Gemera", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2019, make: "Pagani", model: "Huayra Roadster BC", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2019, make: "Rimac", model: "C_Two", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2021, make: "Rimac", model: "Nevera", class: "R", rarity: "Legendary", drivetrain: "AWD" },
+      { year: 2013, make: "SSC", model: "Tuatara", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2020, make: "Hennessey", model: "Venom F5", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 2021, make: "Gordon Murray", model: "T.50s Niki Lauda", class: "R", rarity: "Legendary", drivetrain: "RWD" },
+      { year: 1991, make: "Lancia", model: "Delta HF Integrale Evoluzione", class: "B", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2016, make: "Polestar", model: "1", class: "A", rarity: "Epic", drivetrain: "AWD" },
+      { year: 2020, make: "Polestar", model: "2", class: "B", rarity: "Rare", drivetrain: "AWD" },
+      { year: 2021, make: "Lotus", model: "Emira", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 2020, make: "Lotus", model: "Evora GT410", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1990, make: "Lotus", model: "Elise", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 2005, make: "Lotus", model: "Elise 111S", class: "B", rarity: "Common", drivetrain: "RWD" },
+      { year: 2011, make: "Lotus", model: "Evora S", class: "A", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1964, make: "Mini", model: "Cooper S", class: "D", rarity: "Common", drivetrain: "FWD" },
+      { year: 1965, make: "Mini", model: "Cooper S", class: "D", rarity: "Common", drivetrain: "FWD" },
+      { year: 2006, make: "Mini", model: "Cooper S", class: "C", rarity: "Common", drivetrain: "FWD" },
+      { year: 2012, make: "Mini", model: "John Cooper Works GP", class: "B", rarity: "Rare", drivetrain: "FWD" },
+      { year: 2018, make: "Mini", model: "John Cooper Works GP", class: "B", rarity: "Rare", drivetrain: "FWD" },
+      { year: 1969, make: "Plymouth", model: "Barracuda", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1970, make: "Plymouth", model: "Hemi 'Cuda", class: "B", rarity: "Epic", drivetrain: "RWD" },
+      { year: 1969, make: "Pontiac", model: "GTO Judge", class: "C", rarity: "Rare", drivetrain: "RWD" },
+      { year: 1977, make: "Pontiac", model: "Firebird Trans Am", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1987, make: "Pontiac", model: "Trans Am GTA", class: "C", rarity: "Common", drivetrain: "RWD" },
+      { year: 1993, make: "Autozam", model: "AZ-1", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1992, make: "Suzuki", model: "Cappuccino", class: "D", rarity: "Common", drivetrain: "RWD" },
+      { year: 1984, make: "Honda", model: "City Turbo II", class: "D", rarity: "Common", drivetrain: "FWD" },
+    ];
+
+    // Tuning classes
+    const CLASSES = [
+      { id: "D",  name: "Class D",  color: "#5dade2" },
+      { id: "C",  name: "Class C",  color: "#f4d03f" },
+      { id: "B",  name: "Class B",  color: "#e67e22" },
+      { id: "A",  name: "Class A",  color: "#e74c3c" },
+      { id: "S1", name: "Class S1", color: "#c39bd3" },
+      { id: "S2", name: "Class S2", color: "#1a5276" },
+      { id: "R",  name: "Class R",  color: "#7b241c" },
+      { id: "X",  name: "Class X",  color: "#39ff14" }
+    ];
+
+    // Event types (Forza Horizon style)
+    const EVENTS = [
+      { id: "speed-zone",   name: "Speed Zone",   color: "#e74c3c" },
+      { id: "jump-stunt",   name: "Jump Stunt",   color: "#e74c3c" },
+      { id: "drift-zone",   name: "Drift Zone",   color: "#e74c3c" },
+      { id: "off-road-race", name: "Off-Road Race", color: "#355e3b" },
+      { id: "street-race",  name: "Street Race",  color: "#ff00ff" },
+      { id: "sprint-race",  name: "Sprint Race",  color: "#87ceeb" },
+      { id: "circuit-race", name: "Circuit Race", color: "#87ceeb" },
+      { id: "dirt-race",    name: "Dirt Race",    color: "#ff8c00" }
+    ];
+
+    // ===== MODE =====
+    let mode = "cars"; // "cars" | "classes" | "events"
+
+    // ===== WEIGHTED NON-REPEAT DECK (cars) =====
+    const RARITY_WEIGHT = { Common: 10, Rare: 7, Epic: 5, Legendary: 3 };
+    let deck = [];
+    let drawnCount = 0;
+    let classDeck = [];
+    let eventDeck = [];
+
+    // Persist last spin result per mode so switching tabs retains the selection
+    let lastResults = {
+      cars: null,
+      classes: null,
+      events: null
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildWeightedPool() {
+      const pool = [];
+      for (const car of CARS) {
+        const copies = RARITY_WEIGHT[car.rarity] || 5;
+        for (let i = 0; i < copies; i++) pool.push(car);
+      }
+      return pool;
+    }
+
+    function resetDeck() {
+      deck = shuffle(buildWeightedPool());
+      drawnCount = 0;
+      updateStatus();
+    }
+
+    function resetClassDeck() {
+      classDeck = shuffle(CLASSES.slice());
+    }
+
+    function resetEventDeck() {
+      eventDeck = shuffle(EVENTS.slice());
+    }
+
+    function drawCar() {
+      if (deck.length === 0) resetDeck();
+      const car = deck.pop();
+      drawnCount++;
+      updateStatus();
+      return car;
+    }
+
+    function drawClass() {
+      if (classDeck.length === 0) resetClassDeck();
+      return classDeck.pop();
+    }
+
+    function drawEvent() {
+      if (eventDeck.length === 0) resetEventDeck();
+      return eventDeck.pop();
+    }
+
+    function updateStatus() {
+      if (mode === "cars") {
+        document.getElementById("statusLine").textContent =
+          `Entries remaining: ${deck.length}  ·  Drawn this cycle: ${drawnCount}  ·  Weighted by rarity`;
+      } else if (mode === "classes") {
+        document.getElementById("statusLine").textContent =
+          `Classes remaining in cycle: ${classDeck.length} / 8`;
+      } else {
+        document.getElementById("statusLine").textContent =
+          `Events remaining in cycle: ${eventDeck.length} / 8`;
+      }
+    }
+
+    // ===== SLOT MACHINE =====
+    const ITEM_HEIGHT = 48;
+    const VISIBLE = 5;
+    const reel = document.getElementById("reel");
+    const machineEl = document.querySelector(".slot-machine");
+
+    function makeCarLabel(car) {
+      let mod = car.model;
+      if (mod.length > 14) mod = mod.substring(0, 13) + "…";
+      return car.make + " " + mod;
+    }
+
+    function makeClassLabel(cls) {
+      return cls.id;
+    }
+
+    function makeEventLabel(ev) {
+      return ev.name;
+    }
+
+    function buildReelStrip(winner, modeType) {
+      const strip = [];
+      let pool, extra;
+      if (modeType === "classes") {
+        pool = shuffle(CLASSES);
+        extra = 10;
+      } else if (modeType === "events") {
+        pool = shuffle(EVENTS);
+        extra = 10;
+      } else {
+        pool = shuffle(CARS);
+        extra = 14;
+      }
+
+      for (let i = 0; i < extra * VISIBLE + 10; i++) {
+        strip.push(pool[i % pool.length]);
+      }
+
+      const centerOffset = Math.floor(VISIBLE / 2);
+      const winnerPos = strip.length - centerOffset - 2;
+      strip[winnerPos] = winner;
+
+      for (let i = 0; i < 5; i++) {
+        strip.push(pool[(i + 7) % pool.length]);
+      }
+      return { strip, winnerPos };
+    }
+
+    function renderStrip(strip, modeType) {
+      reel.innerHTML = "";
+      strip.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "reel-item";
+        if (modeType === "classes") {
+          div.textContent = makeClassLabel(item);
+          div.classList.add("class-" + item.id);
+        } else if (modeType === "events") {
+          div.textContent = makeEventLabel(item);
+          div.classList.add("event-" + item.id);
+        } else {
+          div.textContent = makeCarLabel(item);
+        }
+        reel.appendChild(div);
+      });
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    // ===== AUDIO =====
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSpinStart() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const bufferSize = ctx.sampleRate * 0.35;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + 0.3);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start(now); noise.stop(now + 0.4);
+      } catch (e) {}
+    }
+
+    function playTick(volume = 0.08) {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.value = 780 + Math.random() * 80;
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.05);
+      } catch (e) {}
+    }
+
+    function playReward(rarityOrClass) {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+
+        // Events map to a pleasant mid-tier chime; otherwise use rarity / class logic
+        const isEvent = ["speed-zone","jump-stunt","drift-zone","off-road-race","street-race","sprint-race","circuit-race","dirt-race"].includes(rarityOrClass);
+
+        if (rarityOrClass === "Common" || rarityOrClass === "D" || rarityOrClass === "C") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 440;
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.45);
+        } else if (rarityOrClass === "Rare" || rarityOrClass === "B" || rarityOrClass === "A" || isEvent) {
+          [523.25, 659.25].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            const start = now + i * 0.1;
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(start); osc.stop(start + 0.55);
+          });
+        } else if (rarityOrClass === "Epic" || rarityOrClass === "S1" || rarityOrClass === "S2") {
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.value = freq;
+            const start = now + i * 0.09;
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.2, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.6);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(start); osc.stop(start + 0.65);
+          });
+        } else {
+          // Legendary / R / X – celebration
+          const chord = [261.63, 329.63, 392.0, 523.25];
+          chord.forEach((freq) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 1.15);
+          });
+          [1046.5, 1318.5, 1568].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            const start = now + 0.15 + i * 0.08;
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.12, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(start); osc.stop(start + 0.5);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function clearMachineClasses() {
+      machineEl.classList.remove(
+        "spinning",
+        "result-Common", "result-Rare", "result-Epic", "result-Legendary",
+        "result-D", "result-C", "result-B", "result-A",
+        "result-S1", "result-S2", "result-R", "result-X",
+        "result-speed-zone", "result-jump-stunt", "result-drift-zone",
+        "result-off-road-race", "result-street-race",
+        "result-sprint-race", "result-circuit-race", "result-dirt-race"
+      );
+    }
+
+    let isSpinning = false;
+
+    function spin() {
+      if (isSpinning) return;
+      isSpinning = true;
+      document.getElementById("spinBtn").disabled = true;
+      document.getElementById("slotFooter").textContent = "Spinning…";
+
+      clearMachineClasses();
+      machineEl.classList.add("spinning");
+      playSpinStart();
+
+      let winner;
+      if (mode === "classes") {
+        winner = drawClass();
+      } else if (mode === "events") {
+        winner = drawEvent();
+      } else {
+        winner = drawCar();
+      }
+      const { strip, winnerPos } = buildReelStrip(winner, mode);
+      renderStrip(strip, mode);
+
+      let currentY = 0;
+      reel.style.transform = `translateY(${currentY}px)`;
+
+      const windowH = 220;
+      const centerY = windowH / 2 - ITEM_HEIGHT / 2;
+      const targetY = -(winnerPos * ITEM_HEIGHT - centerY);
+
+      const duration = 4300 + Math.random() * 900;
+      const startTime = performance.now();
+      const startY = currentY;
+      let lastTickT = 0;
+
+      function animate(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const eased = easeOutCubic(t);
+        currentY = startY + (targetY - startY) * eased;
+        reel.style.transform = `translateY(${currentY}px)`;
+
+        if (t - lastTickT > 0.045 + t * 0.12) {
+          playTick(0.07 * (1 - t * 0.6));
+          lastTickT = t;
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          reel.style.transform = `translateY(${targetY}px)`;
+          const items = reel.querySelectorAll(".reel-item");
+          if (items[winnerPos]) items[winnerPos].classList.add("winner");
+
+          machineEl.classList.remove("spinning");
+
+          if (mode === "classes") {
+            machineEl.classList.add("result-" + winner.id);
+            showClassResult(winner);
+            playReward(winner.id);
+          } else if (mode === "events") {
+            machineEl.classList.add("result-" + winner.id);
+            showEventResult(winner);
+            playReward(winner.id);
+          } else {
+            machineEl.classList.add("result-" + winner.rarity);
+            showCarResult(winner);
+            playReward(winner.rarity);
+          }
+
+          document.getElementById("slotFooter").textContent = "Result locked";
+          isSpinning = false;
+          document.getElementById("spinBtn").disabled = false;
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function showCarResult(car) {
+      lastResults.cars = car;
+      document.getElementById("resultLabel").textContent = "Selected Vehicle";
+      document.getElementById("resultName").textContent =
+        `${car.year} ${car.make} ${car.model}`;
+      document.getElementById("resultMeta").innerHTML = `
+        <div class="meta-item"><span>Class</span><br><strong>${car.class}</strong></div>
+        <div class="meta-item"><span>Drivetrain</span><br><strong>${car.drivetrain}</strong></div>
+        <div class="meta-item"><span>Rarity</span><br>
+          <span class="rarity-badge rarity-${car.rarity}">${car.rarity}</span>
+        </div>`;
+      document.getElementById("resultPanel").classList.add("has-result");
+    }
+
+    function showClassResult(cls) {
+      lastResults.classes = cls;
+      document.getElementById("resultLabel").textContent = "Selected Tuning Class";
+      document.getElementById("resultName").innerHTML =
+        `<span class="class-badge ${cls.id}">${cls.id}</span>`;
+      document.getElementById("resultMeta").innerHTML =
+        `<div class="meta-item">${cls.name}</div>`;
+      document.getElementById("resultPanel").classList.add("has-result");
+    }
+
+    function showEventResult(ev) {
+      lastResults.events = ev;
+      document.getElementById("resultLabel").textContent = "Selected Event";
+      document.getElementById("resultName").innerHTML =
+        `<span class="event-badge event-${ev.id}">${ev.name}</span>`;
+      document.getElementById("resultMeta").innerHTML =
+        `<div class="meta-item">Horizon event type</div>`;
+      document.getElementById("resultPanel").classList.add("has-result");
+    }
+
+    function clearResult() {
+      lastResults[mode] = null;
+      let prompt;
+      if (mode === "cars") prompt = "Press SPIN to choose a random car";
+      else if (mode === "classes") prompt = "Press SPIN to choose a class";
+      else prompt = "Press SPIN to choose an event";
+      document.getElementById("resultName").textContent = prompt;
+      document.getElementById("resultMeta").innerHTML = "";
+      document.getElementById("resultPanel").classList.remove("has-result");
+      document.getElementById("slotFooter").textContent = "Ready";
+      reel.querySelectorAll(".reel-item.winner").forEach(el => el.classList.remove("winner"));
+      clearMachineClasses();
+    }
+
+    function setMode(newMode) {
+      if (isSpinning || mode === newMode) return;
+      mode = newMode;
+
+      const header = document.getElementById("slotHeader");
+      const subtitle = document.getElementById("pageSubtitle");
+      const info = document.getElementById("infoText");
+      const label = document.getElementById("resultLabel");
+
+      // Update active button states
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+
+      // Always refresh the reel preview for the selected mode
+      clearMachineClasses();
+      reel.querySelectorAll(".reel-item.winner").forEach(el => el.classList.remove("winner"));
+
+      if (mode === "classes") {
+        header.textContent = "Tuning Class Selector";
+        subtitle.textContent = "Class Randomiser · Slot Machine Style";
+        info.textContent = "Spin to randomly select a tuning class (D → X). Same slot style, colour-coded to match the game.";
+        label.textContent = "Selected Tuning Class";
+        if (classDeck.length === 0) resetClassDeck();
+        const preview = shuffle(CLASSES);
+        renderStrip(preview, "classes");
+      } else if (mode === "events") {
+        header.textContent = "Event Type Selector";
+        subtitle.textContent = "Event Randomiser · Slot Machine Style";
+        info.textContent = "Spin to randomly select a Horizon event type. Colour-coded: red (zones/stunts), hunter green (off-road), magenta (street), light blue (sprint/circuit), orange (dirt).";
+        label.textContent = "Selected Event";
+        if (eventDeck.length === 0) resetEventDeck();
+        const preview = shuffle(EVENTS);
+        renderStrip(preview, "events");
+      } else {
+        header.textContent = "Random Car Selector";
+        subtitle.textContent = "Car Randomiser · Slot Machine Style";
+        info.textContent = "Independent utility. Cars are drawn from a rarity-weighted deck. Once the weighted pool is exhausted it reshuffles automatically.";
+        label.textContent = "Selected Vehicle";
+        const preview = shuffle(CARS).slice(0, 14);
+        renderStrip(preview, "cars");
+      }
+      reel.style.transform = "translateY(-50px)";
+      updateStatus();
+
+      // Restore previously spun result for this mode, if any
+      const saved = lastResults[mode];
+      if (saved) {
+        if (mode === "classes") {
+          machineEl.classList.add("result-" + saved.id);
+          showClassResult(saved);
+        } else if (mode === "events") {
+          machineEl.classList.add("result-" + saved.id);
+          showEventResult(saved);
+        } else {
+          machineEl.classList.add("result-" + saved.rarity);
+          showCarResult(saved);
+        }
+        document.getElementById("slotFooter").textContent = "Result locked";
+      } else {
+        // No prior result – show the empty prompt
+        let prompt;
+        if (mode === "cars") prompt = "Press SPIN to choose a random car";
+        else if (mode === "classes") prompt = "Press SPIN to choose a class";
+        else prompt = "Press SPIN to choose an event";
+        document.getElementById("resultName").textContent = prompt;
+        document.getElementById("resultMeta").innerHTML = "";
+        document.getElementById("resultPanel").classList.remove("has-result");
+        document.getElementById("slotFooter").textContent = "Ready";
+      }
+    }
+
+    // Init
+    resetDeck();
+    resetClassDeck();
+    resetEventDeck();
+    const preview = shuffle(CARS).slice(0, 14);
+    renderStrip(preview, "cars");
+    reel.style.transform = "translateY(-50px)";
+    updateStatus();
+
+    document.getElementById("spinBtn").addEventListener("click", spin);
+    document.getElementById("resetBtn").addEventListener("click", clearResult);
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+  </script>
+</body>
+</html>
